@@ -1,0 +1,86 @@
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import matplotlib.patches as mplpatches
+import numpy as np
+
+import argparse
+
+from my_functions import *
+
+# Create a parser
+parser = argparse.ArgumentParser()
+
+# Add an argument to detect from the command line.
+# The name after the “dash-dash” specifies the variable name to access
+parser.add_argument('--outFile','-o' ,type=str,action='store',help='output file')
+parser.add_argument('--pslFile1','-f1' ,type=str,action='store',help='First PSL file',default='../BME163_Input_Data_Final_1.psl')
+parser.add_argument('--gtfFile','-g' ,type=str,action='store',help='GTF file',default='../gencode.vM12.annotation.gtf')
+parser.add_argument('--coords','-c' ,type=str,action='store',default='chr7:45232000-45241000',help='Coordinates')
+
+# Grab whatever the user typed in on the command line and store them
+args = parser.parse_args()
+
+# Access the values stored in the variables
+outFile=args.outFile
+pslFile1=args.pslFile1
+gtfFile=args.gtfFile
+
+# Get the genome window
+window = args.coords
+windowChrom=window.split(':')[0]
+windowStart=int(window.split(':')[1].split('-')[0])-1
+windowEnd=int(window.split(':')[1].split('-')[1])
+
+print('Region of Interest:',windowChrom,windowStart,windowEnd)
+
+if outFile is None:
+    outFile = parser.prog.split('.')[0] + '.png'
+
+# Variable to track figure width and height in inches:
+figureWidth  = 7
+figureHeight = 4
+
+# Create the figure
+fig = plt.figure(figsize=(figureWidth,figureHeight))
+
+plt.style.use('BME163')
+
+# Variables for dimensions and placement of panels (also in inches)
+panelLeft   = 1
+panelBottom = 1
+panelWidth  = 5
+panelHeight = 2
+
+# Create the panels using the axes() function. The function expects
+# values in the range of "fractions" of the figure (between 0 and 1)
+# so convert from inches to these relative values.
+panel=plt.axes([panelLeft/figureWidth,panelBottom/figureHeight,
+                 panelWidth/figureWidth,panelHeight/figureHeight])
+
+genomeThings = []
+
+if pslFile1 is not None:
+    genomeThings = parsePslFile(pslFile1)
+
+if gtfFile is not None:
+    print('Reading from GTF file')
+    genomeThings = parseGtfFile(gtfFile)
+
+numThings = len(genomeThings)
+
+print('Read',numThings,'from file(s)')
+
+genomeThings = filterToWindow(genomeThings,windowChrom,windowStart,windowEnd)
+
+numThings = len(genomeThings)
+
+print('Selected ',numThings,'to plot')
+
+# assignStackingLevels(genomeThings)
+
+plotGenomeThings(genomeThings,panel, windowChrom, windowStart, windowEnd)
+
+# save the figure
+plt.savefig(outFile, dpi=2400)
+
+
